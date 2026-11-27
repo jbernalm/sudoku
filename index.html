@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sudoku</title>
+  <meta name="theme-color" content="#1f3a5f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="info">
+        <span id="difficulty">—</span>
+        <span id="timer">00:00</span>
+        <span id="mistakes">Errores: 0</span>
+      </div>
+    </header>
+
+    <div id="board" class="board" role="grid" aria-label="Tablero de sudoku"></div>
+
+    <div class="actions">
+      <button id="btn-undo" type="button"><span class="ico">↶</span>Deshacer</button>
+      <button id="btn-erase" type="button"><span class="ico">⌫</span>Borrar</button>
+      <button id="btn-notes" type="button" aria-pressed="false"><span class="ico">✎</span>Notas <b id="notes-state">No</b></button>
+      <button id="btn-hint" type="button"><span class="ico">💡</span>Pista</button>
+      <button id="btn-new" type="button"><span class="ico">＋</span>Nueva</button>
+    </div>
+
+    <div id="numpad" class="numpad"></div>
+  </main>
+
+  <div id="overlay-new" class="overlay" hidden>
+    <div class="dialog">
+      <h2>Nueva partida</h2>
+      <p id="new-warning" class="muted" hidden>Se perderá la partida actual.</p>
+      <div class="choices">
+        <button type="button" data-diff="facil">Fácil</button>
+        <button type="button" data-diff="media">Media</button>
+        <button type="button" data-diff="dificil">Difícil</button>
+      </div>
+      <button type="button" id="btn-cancel-new" class="link">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="overlay-win" class="overlay" hidden>
+    <div class="dialog">
+      <h2>¡Resuelto!</h2>
+      <p id="win-text"></p>
+      <button type="button" id="btn-win-new">Nueva partida</button>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
