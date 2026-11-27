@@ -9,7 +9,7 @@ Sudoku personal para el móvil. Es una PWA: se instala desde Chrome y funciona s
 | `index.html` | Estructura de la pantalla |
 | `styles.css` | Aspecto (incluye modo oscuro automático) |
 | `engine.js` | Genera y resuelve sudokus (solución única garantizada) |
-| `app.js` | Interacción: tablero, notas, deshacer, pistas, cronómetro, guardado |
+| `app.js` | Menú, partida, estadísticas y ajustes |
 | `sw.js` | Guarda la app en el móvil para usarla sin internet |
 | `manifest.webmanifest` + `icons/` | Nombre, icono y modo pantalla completa |
 
@@ -31,6 +31,6 @@ Sudoku personal para el móvil. Es una PWA: se instala desde Chrome y funciona s
 
 1. Sube los archivos modificados al repositorio.
 2. En `sw.js`, cambia `const VERSION = 'v1'` por `'v2'`, `'v3'`… cada vez que cambies algo.
-3. El móvil descargará la versión nueva la próxima vez que abras la app con internet (puede hacer falta cerrarla y abrirla dos veces).
+3. La próxima vez que abras la app con internet, se recargará sola con la versión nueva.
 
-La partida en curso y los mejores tiempos se guardan en el propio móvil. Si borras los datos de Chrome, se pierden.
+La partida en curso, las estadísticas y los ajustes se guardan en el propio móvil. Si borras los datos de Chrome, se pierden.

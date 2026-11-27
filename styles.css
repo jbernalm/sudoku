@@ -1,3 +1,4 @@
+/* ---------- Colores ---------- */
 :root {
   --bg: #f4f6f9;
   --surface: #ffffff;
@@ -13,30 +14,31 @@
   --same: #c9daf5;
   --selected: #a8c4f0;
   --btn: #e6ebf2;
-  --btn-active: #1f3a5f;
+  --accent: #1f3a5f;
+  --accent-text: #ffffff;
   --size: min(94vw, 56vh, 480px);
+  color-scheme: light;
 }
 
+/* Oscuro: elegido en ajustes, o automático si el móvil está en modo oscuro */
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1b2129; --text: #e6e9ee; --muted: #8d97a5; --given: #e6e9ee;
+  --user: #7fb0ff; --error: #ff6b70; --error-bg: #4a2226; --thin: #39424e; --thick: #8d97a5;
+  --related: #232b36; --same: #2d3f5c; --selected: #3a5582; --btn: #252d38;
+  --accent: #7fb0ff; --accent-text: #12161c;
+  color-scheme: dark;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12161c;
-    --surface: #1b2129;
-    --text: #e6e9ee;
-    --muted: #8d97a5;
-    --given: #e6e9ee;
-    --user: #7fb0ff;
-    --error: #ff6b70;
-    --error-bg: #4a2226;
-    --thin: #39424e;
-    --thick: #8d97a5;
-    --related: #232b36;
-    --same: #2d3f5c;
-    --selected: #3a5582;
-    --btn: #252d38;
-    --btn-active: #7fb0ff;
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --surface: #1b2129; --text: #e6e9ee; --muted: #8d97a5; --given: #e6e9ee;
+    --user: #7fb0ff; --error: #ff6b70; --error-bg: #4a2226; --thin: #39424e; --thick: #8d97a5;
+    --related: #232b36; --same: #2d3f5c; --selected: #3a5582; --btn: #252d38;
+    --accent: #7fb0ff; --accent-text: #12161c;
+    color-scheme: dark;
   }
 }
 
+/* ---------- Base ---------- */
 * { box-sizing: border-box; }
 
 html, body {
@@ -54,20 +56,49 @@ button {
   font: inherit;
   color: inherit;
   border: 0;
+  background: none;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.app {
+.screen {
   min-height: 100%;
+  padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
+}
+.screen[hidden] { display: none; }
+
+.back {
+  color: var(--accent);
+  font-size: 16px;
+  padding: 6px 8px 6px 0;
+}
+
+/* ---------- Inicio ---------- */
+.home { display: flex; align-items: center; justify-content: center; }
+.home-inner { width: min(340px, 90vw); text-align: center; }
+.logo { width: 96px; height: 96px; border-radius: 22px; }
+.home h1 { margin: 12px 0 28px; font-size: 32px; letter-spacing: 0.5px; }
+.menu { display: flex; flex-direction: column; gap: 12px; }
+.menu button {
+  padding: 15px;
+  border-radius: 12px;
+  background: var(--btn);
+  font-size: 17px;
+  font-weight: 600;
+}
+.menu button:active { filter: brightness(0.92); }
+.menu button.primary { background: var(--accent); color: var(--accent-text); }
+.menu button[hidden] { display: none; }
+.menu small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; margin-top: 3px; }
+
+/* ---------- Partida ---------- */
+.game {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 14px;
-  padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
 }
-
 .top { width: var(--size); }
 .info {
   display: flex;
@@ -76,8 +107,8 @@ button {
   color: var(--muted);
 }
 #timer { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+.hide-timer #timer, .hide-errors #mistakes { visibility: hidden; }
 
-/* Tablero */
 .board {
   width: var(--size);
   height: var(--size);
@@ -127,7 +158,6 @@ button {
 .notes span { display: flex; align-items: center; justify-content: center; }
 .notes span.hl { color: var(--user); font-weight: 700; }
 
-/* Botones de acción */
 .actions {
   width: var(--size);
   display: flex;
@@ -140,17 +170,14 @@ button {
   align-items: center;
   gap: 2px;
   padding: 6px 0;
-  background: none;
   font-size: 12px;
   color: var(--muted);
   border-radius: 8px;
 }
 .actions button:active { background: var(--btn); }
 .actions .ico { font-size: 22px; line-height: 1.1; color: var(--text); }
-#btn-notes[aria-pressed="true"] { color: var(--btn-active); }
-#btn-notes[aria-pressed="true"] .ico { color: var(--btn-active); }
+#btn-notes[aria-pressed="true"], #btn-notes[aria-pressed="true"] .ico { color: var(--accent); }
 
-/* Teclado numérico */
 .numpad {
   width: var(--size);
   display: grid;
@@ -158,7 +185,6 @@ button {
   gap: 5px;
 }
 .numpad button {
-  position: relative;
   aspect-ratio: 0.8;
   background: var(--btn);
   border-radius: 8px;
@@ -173,7 +199,81 @@ button {
 .numpad button small { font-size: 10px; color: var(--muted); }
 .numpad button.complete { visibility: hidden; }
 
-/* Diálogos */
+/* ---------- Páginas (estadísticas, ajustes, ayuda) ---------- */
+.page { max-width: 520px; margin: 0 auto; padding-left: 14px; padding-right: 14px; }
+.page-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.page-head .back { font-size: 30px; line-height: 1; padding: 0 12px 4px 0; }
+.page-head h2 { margin: 0; font-size: 22px; }
+.page-body { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+
+.card {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 4px 16px;
+}
+.card.text { padding: 14px 16px; line-height: 1.55; }
+.card h3 { margin: 0 0 6px; font-size: 17px; }
+.card p { margin: 0 0 8px; }
+.card p:last-child { margin-bottom: 0; }
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--thin);
+  cursor: pointer;
+}
+.row:last-child { border-bottom: 0; }
+.row small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+.segmented { display: flex; background: var(--btn); border-radius: 9px; padding: 2px; }
+.segmented button { padding: 6px 10px; border-radius: 7px; font-size: 14px; }
+.segmented button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 46px; height: 28px;
+  border-radius: 14px;
+  background: var(--thin);
+  position: relative;
+  transition: background .15s;
+  cursor: pointer;
+  margin: 0;
+}
+.switch::after {
+  content: "";
+  position: absolute; top: 3px; left: 3px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #fff;
+  transition: transform .15s;
+  box-shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(18px); }
+
+.stats-card h3 { margin: 12px 0 8px; font-size: 17px; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 8px;
+  padding-bottom: 14px;
+}
+.stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+
+.danger {
+  padding: 13px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* ---------- Diálogos ---------- */
 .overlay {
   position: fixed;
   inset: 0;
@@ -195,7 +295,7 @@ button {
 .dialog h2 { margin: 0 0 12px; font-size: 20px; }
 .dialog p { margin: 0 0 16px; line-height: 1.5; }
 .muted { color: var(--muted); }
-.choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }
 .dialog button:not(.link) {
   width: 100%;
   padding: 12px;
@@ -204,4 +304,5 @@ button {
   font-size: 16px;
   font-weight: 600;
 }
-.dialog button.link { background: none; color: var(--muted); padding: 10px; }
+.dialog button.link { color: var(--muted); padding: 10px; }
+.dialog button.link[hidden] { display: none; }

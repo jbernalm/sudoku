@@ -1,7 +1,7 @@
 // Service worker: guarda la app en el móvil para que funcione sin conexión.
 // IMPORTANTE: cada vez que cambies algún archivo, sube el número de VERSION
 // para que el móvil descargue la versión nueva.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `sudoku-${VERSION}`;
 const FILES = [
   './',
@@ -16,7 +16,9 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' evita que se guarde una copia antigua de la caché del navegador
+  const requests = FILES.map((f) => new Request(f, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(requests)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

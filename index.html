@@ -4,15 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sudoku</title>
-  <meta name="theme-color" content="#1f3a5f">
+  <meta name="theme-color" content="#f4f6f9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="app">
+
+  <!-- ===== Inicio ===== -->
+  <section id="screen-home" class="screen home">
+    <div class="home-inner">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Sudoku</h1>
+      <nav class="menu">
+        <button type="button" id="btn-continue" class="primary" hidden>
+          Continuar
+          <small id="continue-info"></small>
+        </button>
+        <button type="button" id="btn-home-new">Nueva partida</button>
+        <button type="button" data-go="stats">Estadísticas</button>
+        <button type="button" data-go="settings">Ajustes</button>
+        <button type="button" data-go="help">Cómo jugar</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ===== Partida ===== -->
+  <section id="screen-game" class="screen game" hidden>
     <header class="top">
+      <button type="button" class="back" data-back>‹ Menú</button>
       <div class="info">
         <span id="difficulty">—</span>
         <span id="timer">00:00</span>
@@ -31,8 +52,76 @@
     </div>
 
     <div id="numpad" class="numpad"></div>
-  </main>
+  </section>
 
+  <!-- ===== Estadísticas ===== -->
+  <section id="screen-stats" class="screen page" hidden>
+    <header class="page-head">
+      <button type="button" class="back" data-back>‹</button>
+      <h2>Estadísticas</h2>
+    </header>
+    <div id="stats-body" class="page-body"></div>
+    <div class="page-body">
+      <button type="button" id="btn-reset-stats" class="danger">Borrar estadísticas</button>
+    </div>
+  </section>
+
+  <!-- ===== Ajustes ===== -->
+  <section id="screen-settings" class="screen page" hidden>
+    <header class="page-head">
+      <button type="button" class="back" data-back>‹</button>
+      <h2>Ajustes</h2>
+    </header>
+    <div class="page-body">
+      <div class="card">
+        <div class="row">
+          <span>Tema</span>
+          <div class="segmented" id="theme-choice">
+            <button type="button" data-theme="auto">Auto</button>
+            <button type="button" data-theme="light">Claro</button>
+            <button type="button" data-theme="dark">Oscuro</button>
+          </div>
+        </div>
+        <label class="row"><span>Marcar errores<small>Los números incorrectos salen en rojo y se cuentan</small></span>
+          <input type="checkbox" class="switch" data-setting="showErrors"></label>
+        <label class="row"><span>Resaltar<small>Fila, columna, cuadro y números iguales a la casilla elegida</small></span>
+          <input type="checkbox" class="switch" data-setting="highlight"></label>
+        <label class="row"><span>Mostrar cronómetro<small>Si lo ocultas, el tiempo se sigue contando</small></span>
+          <input type="checkbox" class="switch" data-setting="showTimer"></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Cómo jugar ===== -->
+  <section id="screen-help" class="screen page" hidden>
+    <header class="page-head">
+      <button type="button" class="back" data-back>‹</button>
+      <h2>Cómo jugar</h2>
+    </header>
+    <div class="page-body">
+      <div class="card text">
+        <h3>Reglas</h3>
+        <p>Rellena las casillas vacías con números del 1 al 9 de forma que cada <b>fila</b>, cada <b>columna</b> y cada <b>cuadro de 3×3</b> contenga todos los números del 1 al 9 sin repetir ninguno.</p>
+        <p>Cada tablero tiene una única solución.</p>
+      </div>
+      <div class="card text">
+        <h3>Controles</h3>
+        <p>Toca una casilla y después un número del teclado. El número pequeño bajo cada tecla indica cuántos quedan por colocar.</p>
+        <p><b>↶ Deshacer:</b> anula el último movimiento.<br>
+           <b>⌫ Borrar:</b> vacía la casilla elegida.<br>
+           <b>✎ Notas:</b> al activarlo, los números se apuntan en pequeño como candidatos. Se borran solos cuando colocas ese número en la misma fila, columna o cuadro.<br>
+           <b>💡 Pista:</b> rellena la casilla elegida con el número correcto (o una al azar si no hay ninguna elegida).<br>
+           <b>＋ Nueva:</b> empieza otra partida.</p>
+      </div>
+      <div class="card text">
+        <h3>Niveles y récords</h3>
+        <p>Fácil empieza con 40 números, Media con 32 y Difícil con unos 25.</p>
+        <p>La partida se guarda sola. Los récords solo cuentan si terminas sin usar pistas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Diálogos ===== -->
   <div id="overlay-new" class="overlay" hidden>
     <div class="dialog">
       <h2>Nueva partida</h2>
@@ -50,7 +139,10 @@
     <div class="dialog">
       <h2>¡Resuelto!</h2>
       <p id="win-text"></p>
-      <button type="button" id="btn-win-new">Nueva partida</button>
+      <div class="choices">
+        <button type="button" id="btn-win-new">Nueva partida</button>
+        <button type="button" id="btn-win-menu" class="link">Volver al menú</button>
+      </div>
     </div>
   </div>
 

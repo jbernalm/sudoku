@@ -4,8 +4,12 @@
 
   const E = window.SudokuEngine;
   const SAVE_KEY = 'sudoku.partida.v1';
-  const BEST_KEY = 'sudoku.mejores.v1';
+  const STATS_KEY = 'sudoku.estadisticas.v1';
+  const SETTINGS_KEY = 'sudoku.ajustes.v1';
+  const OLD_BEST_KEY = 'sudoku.mejores.v1'; // versión 1 (solo récords)
   const MAX_HISTORY = 300;
+  const DIFFS = Object.keys(E.DIFFICULTIES);
+  const SCREENS = ['home', 'game', 'stats', 'settings', 'help'];
 
   const $ = (id) => document.getElementById(id);
   const boardEl = $('board');
@@ -14,9 +18,10 @@
   let state = null;     // partida actual (se guarda en el móvil)
   let selected = -1;    // casilla seleccionada
   let notesMode = false;
-  let history = [];     // instantáneas para deshacer
+  let undoStack = [];     // instantáneas para deshacer
+  let current = 'home'; // pantalla visible
 
-  // ---------- Guardado ----------
+  // ---------- Almacenamiento ----------
   function storageGet(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
   }
@@ -26,10 +31,147 @@
   function save() { if (state) storageSet(SAVE_KEY, state); }
 
   function isValidState(s) {
-    return s && Array.isArray(s.puzzle) && s.puzzle.length === 81 &&
+    return s && E.DIFFICULTIES[s.difficulty] &&
+      Array.isArray(s.puzzle) && s.puzzle.length === 81 &&
       Array.isArray(s.solution) && s.solution.length === 81 &&
       Array.isArray(s.values) && s.values.length === 81 &&
       Array.isArray(s.notes) && s.notes.length === 81;
+  }
+
+  // ---------- Ajustes ----------
+  const DEFAULT_SETTINGS = { theme: 'auto', showErrors: true, highlight: true, showTimer: true };
+  let settings = Object.assign({}, DEFAULT_SETTINGS, storageGet(SETTINGS_KEY) || {});
+
+  function applySettings() {
+    const root = document.documentElement;
+    if (settings.theme === 'auto') delete root.dataset.theme;
+    else root.dataset.theme = settings.theme;
+    const game = $('screen-game');
+    game.classList.toggle('hide-timer', !settings.showTimer);
+    game.classList.toggle('hide-errors', !settings.showErrors);
+    const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', bg || '#f4f6f9');
+  }
+
+  function renderSettings() {
+    document.querySelectorAll('#theme-choice button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.theme === settings.theme);
+    });
+    document.querySelectorAll('[data-setting]').forEach((input) => {
+      input.checked = !!settings[input.dataset.setting];
+    });
+  }
+
+  function setSetting(key, value) {
+    settings[key] = value;
+    storageSet(SETTINGS_KEY, settings);
+    applySettings();
+    renderSettings();
+  }
+
+  // Si cambia el modo oscuro del móvil con el tema en automático
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(applySettings);
+  }
+
+  // ---------- Estadísticas ----------
+  function emptyStats() {
+    const s = {};
+    for (const d of DIFFS) s[d] = { played: 0, won: 0, perfect: 0, best: null, total: 0 };
+    return s;
+  }
+
+  function loadStats() {
+    const s = Object.assign(emptyStats(), storageGet(STATS_KEY) || {});
+    // Recupera los récords de la primera versión de la app
+    const oldBest = storageGet(OLD_BEST_KEY);
+    if (oldBest) {
+      for (const d of DIFFS) {
+        if (oldBest[d] != null && (s[d].best == null || oldBest[d] < s[d].best)) s[d].best = oldBest[d];
+      }
+      storageSet(STATS_KEY, s);
+      try { localStorage.removeItem(OLD_BEST_KEY); } catch (e) { /* nada */ }
+    }
+    return s;
+  }
+  let stats = loadStats();
+  function saveStats() { storageSet(STATS_KEY, stats); }
+
+  function renderStats() {
+    let html = '';
+    for (const d of DIFFS) {
+      const s = stats[d];
+      const pct = s.played ? Math.round((s.won / s.played) * 100) + ' %' : '—';
+      const avg = s.won ? formatTime(Math.round(s.total / s.won)) : '—';
+      const best = s.best != null ? formatTime(s.best) : '—';
+      html += `<div class="card stats-card">
+        <h3>${E.DIFFICULTIES[d].label}</h3>
+        <div class="stats-grid">
+          <div class="stat"><b>${s.played}</b><span>Jugadas</span></div>
+          <div class="stat"><b>${s.won}</b><span>Ganadas</span></div>
+          <div class="stat"><b>${pct}</b><span>Victorias</span></div>
+          <div class="stat"><b>${best}</b><span>Mejor tiempo</span></div>
+          <div class="stat"><b>${avg}</b><span>Tiempo medio</span></div>
+          <div class="stat"><b>${s.perfect}</b><span>Perfectas</span></div>
+        </div>
+      </div>`;
+    }
+    html += '<p class="muted" style="margin:0;font-size:13px;line-height:1.5">El mejor tiempo solo cuenta partidas sin pistas. «Perfectas» son las ganadas sin errores ni pistas.</p>';
+    $('stats-body').innerHTML = html;
+  }
+
+  let resetArmed = null;
+  $('btn-reset-stats').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    if (!resetArmed) {
+      b.textContent = 'Pulsa otra vez para confirmar';
+      resetArmed = setTimeout(() => { resetArmed = null; b.textContent = 'Borrar estadísticas'; }, 3000);
+      return;
+    }
+    clearTimeout(resetArmed);
+    resetArmed = null;
+    b.textContent = 'Borrar estadísticas';
+    stats = emptyStats();
+    saveStats();
+    renderStats();
+  });
+
+  // ---------- Navegación entre pantallas ----------
+  function showScreen(name) {
+    for (const s of SCREENS) $('screen-' + s).hidden = s !== name;
+    current = name;
+    if (name === 'home') renderHome();
+    if (name === 'game') render();
+    if (name === 'stats') renderStats();
+    if (name === 'settings') renderSettings();
+    window.scrollTo(0, 0);
+  }
+
+  // Cada pantalla se apunta en el historial para que funcione el botón «atrás» de Android
+  function go(name) {
+    if (name === current) return;
+    window.history.pushState({ screen: name }, '');
+    showScreen(name);
+  }
+
+  function goBack() {
+    if (window.history.state && window.history.state.screen && window.history.state.screen !== 'home') window.history.back();
+    else showScreen('home');
+  }
+
+  window.addEventListener('popstate', (e) => {
+    $('overlay-new').hidden = true;
+    $('overlay-win').hidden = true;
+    showScreen((e.state && e.state.screen) || 'home');
+  });
+
+  function renderHome() {
+    const unfinished = state && !state.done;
+    $('btn-continue').hidden = !unfinished;
+    if (unfinished) {
+      $('continue-info').textContent = `${E.DIFFICULTIES[state.difficulty].label} · ${formatTime(state.elapsed)}`;
+    }
   }
 
   // ---------- Partida ----------
@@ -46,15 +188,18 @@
       hints: 0,
       done: false,
     };
-    history = [];
+    undoStack = [];
     selected = -1;
+    stats[difficulty].played++;
+    saveStats();
     save();
-    render();
+    if (current === 'game') render();
+    else go('game');
   }
 
   function snapshot() {
-    history.push({ values: state.values.slice(), notes: state.notes.slice() });
-    if (history.length > MAX_HISTORY) history.shift();
+    undoStack.push({ values: state.values.slice(), notes: state.notes.slice() });
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
   }
 
   function clearNoteFromPeers(i, n) {
@@ -113,8 +258,8 @@
   }
 
   function undo() {
-    if (!state || state.done || !history.length) return;
-    const h = history.pop();
+    if (!state || state.done || !undoStack.length) return;
+    const h = undoStack.pop();
     state.values = h.values;
     state.notes = h.notes;
     afterChange();
@@ -128,19 +273,24 @@
 
   function finish() {
     state.done = true;
-    history = [];
-    const best = storageGet(BEST_KEY) || {};
-    const prev = best[state.difficulty];
+    undoStack = [];
+    const s = stats[state.difficulty];
+    const prev = s.best;
     const isRecord = !state.hints && (prev == null || state.elapsed < prev);
-    if (isRecord) { best[state.difficulty] = state.elapsed; storageSet(BEST_KEY, best); }
+    s.won++;
+    s.total += state.elapsed;
+    if (!state.hints && !state.mistakes) s.perfect++;
+    if (isRecord) s.best = state.elapsed;
+    saveStats();
 
     const label = E.DIFFICULTIES[state.difficulty].label;
-    let text = `${label} · ${formatTime(state.elapsed)} · ${state.mistakes} ${state.mistakes === 1 ? 'error' : 'errores'}`;
+    let text = `${label} · ${formatTime(state.elapsed)}`;
+    if (settings.showErrors) text += ` · ${state.mistakes} ${state.mistakes === 1 ? 'error' : 'errores'}`;
     if (state.hints) text += ` · ${state.hints} ${state.hints === 1 ? 'pista' : 'pistas'}`;
     if (isRecord) text += '<br><b>¡Nuevo récord!</b>';
     else if (prev != null) text += `<br>Mejor tiempo: ${formatTime(prev)}`;
     $('win-text').innerHTML = text;
-    setTimeout(() => { $('overlay-win').hidden = false; }, 350);
+    setTimeout(() => { if (current === 'game') $('overlay-win').hidden = false; }, 350);
   }
 
   // ---------- Dibujo ----------
@@ -174,7 +324,8 @@
 
   function render() {
     if (!state) return;
-    const selVal = selected >= 0 ? state.values[selected] : 0;
+    const hl = settings.highlight;
+    const selVal = hl && selected >= 0 ? state.values[selected] : 0;
     const cells = boardEl.children;
 
     for (let i = 0; i < 81; i++) {
@@ -183,10 +334,10 @@
       const given = !!state.puzzle[i];
       c.classList.toggle('given', given);
       c.classList.toggle('selected', i === selected);
-      c.classList.toggle('related', selected >= 0 && i !== selected &&
+      c.classList.toggle('related', hl && selected >= 0 && i !== selected &&
         (E.ROW[i] === E.ROW[selected] || E.COL[i] === E.COL[selected] || E.BOX[i] === E.BOX[selected]));
       c.classList.toggle('same', !!selVal && v === selVal && i !== selected);
-      c.classList.toggle('error', !!v && !given && v !== state.solution[i]);
+      c.classList.toggle('error', settings.showErrors && !!v && !given && v !== state.solution[i]);
 
       if (v) {
         c.textContent = v;
@@ -224,7 +375,7 @@
     return !$('overlay-new').hidden || !$('overlay-win').hidden;
   }
   setInterval(() => {
-    if (!state || state.done || document.hidden || dialogOpen()) return;
+    if (!state || state.done || current !== 'game' || document.hidden || dialogOpen()) return;
     state.elapsed++;
     $('timer').textContent = formatTime(state.elapsed);
     if (state.elapsed % 5 === 0) save();
@@ -233,32 +384,46 @@
   window.addEventListener('pagehide', save);
 
   // ---------- Eventos ----------
-  function openNewDialog(canCancel) {
+  function openNewDialog() {
     $('new-warning').hidden = !(state && !state.done);
-    $('btn-cancel-new').hidden = !canCancel;
     $('overlay-new').hidden = false;
   }
 
+  // Menú de inicio
+  $('btn-continue').addEventListener('click', () => go('game'));
+  $('btn-home-new').addEventListener('click', openNewDialog);
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', goBack));
+
+  // Ajustes
+  document.querySelectorAll('#theme-choice button').forEach((b) => {
+    b.addEventListener('click', () => setSetting('theme', b.dataset.theme));
+  });
+  document.querySelectorAll('[data-setting]').forEach((input) => {
+    input.addEventListener('change', () => setSetting(input.dataset.setting, input.checked));
+  });
+
+  // Partida
   boardEl.addEventListener('click', (e) => {
     const c = e.target.closest('.cell');
     if (!c) return;
     selected = +c.dataset.i;
     render();
   });
-
   numpadEl.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) inputNumber(+b.dataset.n);
   });
-
   $('btn-undo').addEventListener('click', undo);
   $('btn-erase').addEventListener('click', erase);
   $('btn-hint').addEventListener('click', hint);
   $('btn-notes').addEventListener('click', () => { notesMode = !notesMode; render(); });
-  $('btn-new').addEventListener('click', () => openNewDialog(true));
-  $('btn-cancel-new').addEventListener('click', () => { $('overlay-new').hidden = true; });
-  $('btn-win-new').addEventListener('click', () => { $('overlay-win').hidden = true; openNewDialog(true); });
+  $('btn-new').addEventListener('click', openNewDialog);
 
+  // Diálogos
+  $('btn-cancel-new').addEventListener('click', () => { $('overlay-new').hidden = true; });
+  $('btn-win-new').addEventListener('click', () => { $('overlay-win').hidden = true; openNewDialog(); });
+  $('btn-win-menu').addEventListener('click', () => { $('overlay-win').hidden = true; goBack(); });
   document.querySelectorAll('[data-diff]').forEach((b) => {
     b.addEventListener('click', () => {
       $('overlay-new').hidden = true;
@@ -268,7 +433,7 @@
 
   // Teclado físico (útil al probar en el ordenador)
   document.addEventListener('keydown', (e) => {
-    if (dialogOpen()) return;
+    if (current !== 'game' || dialogOpen()) return;
     if (e.key >= '1' && e.key <= '9') { inputNumber(+e.key); return; }
     if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { erase(); return; }
     if (e.key === 'n' || e.key === 'N') { notesMode = !notesMode; render(); return; }
@@ -289,15 +454,24 @@
   // ---------- Arranque ----------
   buildBoard();
   const saved = storageGet(SAVE_KEY);
-  if (isValidState(saved) && E.DIFFICULTIES[saved.difficulty]) {
-    state = saved;
-    render();
-    if (state.done) openNewDialog(false);
-  } else {
-    openNewDialog(false);
-  }
+  if (isValidState(saved)) state = saved;
+  applySettings();
+  window.history.replaceState({ screen: 'home' }, '');
+  showScreen('home');
 
+  // Service worker: funcionamiento sin conexión y actualizaciones automáticas
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    let hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // La primera instalación no necesita recargar
+      if (!hadController) { hadController = true; return; }
+      // Ha llegado una versión nueva: se recarga una vez para usarla
+      if (reloading) return;
+      reloading = true;
+      save();
+      location.reload();
+    });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 })();
